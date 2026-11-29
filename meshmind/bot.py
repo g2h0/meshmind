@@ -34,6 +34,15 @@ logger = logging.getLogger(__name__)
 ALERT_STATE_FILE = Path(__file__).parent.parent / "data" / "alert_state.json"
 
 
+def _aqi_category_number(aqi: int) -> int:
+    """EPA AQI category (1=Good .. 6=Hazardous). AirNow's current
+    observation endpoint no longer returns this, so derive it."""
+    for upper, category in ((50, 1), (100, 2), (150, 3), (200, 4), (300, 5)):
+        if aqi <= upper:
+            return category
+    return 6
+
+
 class MeshmindBot:
     """Meshtastic AI Bot - Non-blocking version for TUI integration"""
 
@@ -1806,18 +1815,31 @@ class MeshmindBot:
                 return None
 
             observations = resp.json()
+            # Errors and "no monitors in range" come back as
+            # {"WebServiceError": [{"Message": ...}]} rather than a list.
+            if isinstance(observations, dict) and "WebServiceError" in observations:
+                errors = observations.get("WebServiceError") or [{}]
+                logger.warning(f"AirNow error: {errors[0].get('Message', 'unknown')}")
+                self._record_api_call(success=False, response_time=time.time() - start_time, endpoint="airnow")
+                return None
+
+            observations = [
+                o for o in (observations or [])
+                if isinstance(o.get("nowcastAQI"), (int, float)) and o["nowcastAQI"] >= 0
+            ]
             if not observations:
                 logger.warning("AirNow returned empty observations")
                 self._record_api_call(success=False, response_time=time.time() - start_time, endpoint="airnow")
                 return None
 
             # Pick the observation with the highest AQI
-            worst = max(observations, key=lambda o: o.get("AQI", 0))
+            worst = max(observations, key=lambda o: o["nowcastAQI"])
+            aqi = int(worst["nowcastAQI"])
             result = {
-                "aqi": worst.get("AQI", 0),
-                "category_name": worst.get("Category", {}).get("Name", "Unknown"),
-                "category_number": worst.get("Category", {}).get("Number", 0),
-                "parameter": worst.get("ParameterName", ""),
+                "aqi": aqi,
+                "category_name": worst.get("aqiCategoryName") or "Unknown",
+                "category_number": _aqi_category_number(aqi),
+                "parameter": worst.get("parameterName") or "",
             }
 
             self._record_api_call(success=True, response_time=time.time() - start_time, endpoint="airnow")

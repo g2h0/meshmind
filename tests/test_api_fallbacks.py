@@ -64,6 +64,8 @@ class ApiFallbackTests(BotTestCase):
             FakeResponse(status_code=503),
             FakeResponse([]),
             FakeResponse({"wrong": "shape"}),
+            FakeResponse({"WebServiceError": [{"Message": "No observations within 50 miles"}]}),
+            FakeResponse([{"parameterName": "PM2.5", "nowcastAQI": -1}]),
         ]
         for response in cases:
             with self.subTest(response=type(response).__name__):
@@ -80,6 +82,33 @@ class ApiFallbackTests(BotTestCase):
                 self.assertIsNone(bot._get_aqi_data())
                 self.assertIsNone(bot.aqi_cache["data"])
                 self.assertEqual(bot.api_stats["per_endpoint"]["airnow"]["failures"], 1)
+
+    def test_airnow_ziplatlong_response_picks_worst_and_derives_category(self):
+        bot = self.make_bot(
+            AQI_ENABLED=True,
+            AIRNOW_API_URL="https://air.test",
+            AIRNOW_API_KEY="key",
+        )
+        bot._session.get = MagicMock(return_value=FakeResponse([
+            {"siteName": "Portsmouth Water Treatment Plant", "parameterName": "PM10",
+             "nowcastAQI": 12, "aqiCategoryName": "Good", "lookupBoundary": "50 Miles"},
+            {"siteName": "Portsmouth Water Treatment Plant", "parameterName": "PM2.5",
+             "nowcastAQI": 153, "aqiCategoryName": "Unhealthy", "lookupBoundary": "50 Miles"},
+        ]))
+
+        self.assertEqual(bot._get_aqi_data(), {
+            "aqi": 153,
+            "category_name": "Unhealthy",
+            "category_number": 4,
+            "parameter": "PM2.5",
+        })
+        self.assertEqual(bot.api_stats["per_endpoint"]["airnow"]["failures"], 0)
+
+    def test_aqi_category_number_matches_epa_breakpoints(self):
+        from meshmind.bot import _aqi_category_number
+        for aqi, expected in [(0, 1), (50, 1), (51, 2), (100, 2), (101, 3), (150, 3),
+                              (151, 4), (200, 4), (201, 5), (300, 5), (301, 6), (500, 6)]:
+            self.assertEqual(_aqi_category_number(aqi), expected, aqi)
 
     def test_sun_api_malformed_response_leaves_existing_state_unchanged(self):
         bot = self.make_bot()

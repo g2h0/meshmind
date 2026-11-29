@@ -225,7 +225,7 @@ class Config:
             )
         if self.AQI_ENABLED and self.AIRNOW_API_KEY and self.LAT and self.LON:
             self.AIRNOW_API_URL = (
-                f"https://www.airnowapi.org/aq/observation/latLong/current/"
+                f"https://www.airnowapi.org/aq/observation/current/ziplatlong/"
                 f"?format=application/json"
                 f"&latitude={self.LAT}&longitude={self.LON}"
                 f"&distance={self.AQI_DISTANCE_MILES}"

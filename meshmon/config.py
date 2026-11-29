@@ -72,7 +72,7 @@ def build_services(lat: float, lon: float, noaa_zone: str,
         {
             "name": "AirNow",
             "url": (
-                "https://www.airnowapi.org/aq/observation/latLong/current/"
+                "https://www.airnowapi.org/aq/observation/current/ziplatlong/"
                 f"?format=application/json&latitude={lat}&longitude={lon}"
                 f"&distance={aqi_distance_miles}"
             ),

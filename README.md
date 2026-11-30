@@ -110,7 +110,7 @@ cp .env.example .env
 | `tts_enabled`              | Enable text-to-speech on start                                                 | `false`                 |
 | `tts_voice`                | TTS voice name (kokoro-onnx)                                                   | `"af_heart"`            |
 | `aqi_enabled`              | Enable air quality monitoring ([AirNow](https://www.airnowapi.org/))           | `false`                 |
-| `aqi_distance_miles`       | Search radius for AQI monitoring stations                                      | `25`                    |
+| `aqi_distance_miles`       | AQI station search radius (currently ignored; AirNow uses a fixed 50 mi)       | `25`                    |
 | `space_weather_enabled`    | Enable geomagnetic storm alerts ([NOAA SWPC](https://www.swpc.noaa.gov/))      | `false`                 |
 | `earthquake_enabled`       | Enable USGS earthquake alerts                                                  | `false`                 |
 | `earthquake_min_magnitude` | Minimum magnitude to trigger an alert                                          | `4.0`                   |
@@ -188,7 +188,7 @@ MeshMon uses its own settings file at `meshmon/settings.json`, auto-created on f
 | `lat` / `lon`            | Coordinates for location-based APIs             | `0.0`                    |
 | `noaa_zone`              | NOAA forecast zone                              | `""`                     |
 | `river_gauge_id`         | USGS gauge site number                          | `""`                     |
-| `aqi_distance_miles`     | Search radius for AQI stations                  | `25`                     |
+| `aqi_distance_miles`     | Currently ignored (AirNow fixed 50 mi)          | `25`                     |
 | `earthquake_min_magnitude` | Minimum magnitude for earthquake endpoint     | `4.0`                    |
 | `earthquake_radius_km`   | Search radius from your location (km)           | `500`                    |
 | `mqtt_enabled`           | Enable MQTT broker monitoring                   | `true`                   |
